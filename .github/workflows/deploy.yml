@@ -51,7 +51,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build & push - frontend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./ako-technologie
           push: true
@@ -62,7 +62,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
 
       - name: Build & push - backend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./ako-technologie-backend/ako-technologie-backend
           push: true
