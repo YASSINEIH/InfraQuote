@@ -1,0 +1,108 @@
+<!doctype html>
+<html th:lang="${lang}" th:dir="${dir}" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"/></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Inter,-apple-system,Segoe UI,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0"
+             style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.08);">
+        <tr>
+          <td style="background:linear-gradient(135deg,#1e3a8a,#1e40af);padding:32px;text-align:center;color:#fff;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:-.5px;">AKO Technologie</div>
+            <div style="font-size:13px;opacity:.75;margin-top:6px;">
+              <span th:if="${isAr}">نطاق البنية التحتية وعرض السعر</span>
+              <span th:unless="${isAr}">Périmètre d'architecture et devis</span>
+            </div>
+          </td>
+        </tr>
+        <tr><td style="padding:32px 32px 8px;">
+          <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:14px;">
+            <span th:if="${isAr}" th:text="'مرحباً ' + ${d.prenom} + '،'">مرحباً،</span>
+            <span th:unless="${isAr}" th:text="'Bonjour ' + ${d.prenom} + ','">Bonjour,</span>
+          </div>
+          <p th:if="${isAr}" style="margin:0;color:#475569;font-size:15px;line-height:1.75;">
+            شكراً لثقتكم. لقد استلمنا طلب عرض السعر الخاص بكم، وسيتواصل معكم أحد أعضاء فريقنا التقني خلال 24 ساعة عمل.
+          </p>
+          <p th:unless="${isAr}" style="margin:0;color:#475569;font-size:15px;line-height:1.75;">
+            Merci pour votre confiance. Nous avons bien reçu votre demande de devis et un membre de notre équipe technique vous répondra sous 24 heures ouvrables.
+          </p>
+        </td></tr>
+        <tr><td style="padding:16px 32px 8px;">
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin-bottom:10px;">
+            <span th:if="${isAr}">ملخّص طلبكم</span>
+            <span th:unless="${isAr}">RÉCAPITULATIF</span>
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr><td style="padding:8px 0;color:#64748b;width:140px;">N°</td>
+                <td th:text="${d.quoteReference}" dir="ltr" style="color:#0f172a;font-weight:600;">AKO-0000-000000</td></tr>
+            <tr><td style="padding:8px 0;color:#64748b;">Entreprise</td>
+                <td th:text="${d.entreprise == null or d.entreprise.isEmpty() ? '—' : d.entreprise}">—</td></tr>
+            <tr><td style="padding:8px 0;color:#64748b;">
+                  <span th:if="${isAr}">درجة الاستعجال</span>
+                  <span th:unless="${isAr}">Niveau d'urgence</span>
+                </td>
+                <td th:text="${urgencyLabel}" style="color:#0f172a;font-weight:600;">—</td></tr>
+          </table>
+        </td></tr>
+        <tr th:if="${!services.isEmpty()}"><td style="padding:16px 32px 8px;">
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin-bottom:8px;">
+            <span th:if="${isAr}">الخدمات المطلوبة</span>
+            <span th:unless="${isAr}">SERVICES DEMANDÉS</span>
+          </div>
+          <ul style="margin:0;padding-inline-start:20px;color:#0f172a;font-size:14px;line-height:1.9;">
+            <li th:each="s : ${services}" th:text="${s}">Service</li>
+          </ul>
+        </td></tr>
+        <tr th:each="section : ${sections}"><td style="padding:12px 32px 4px;">
+          <div th:text="${section.title()}"
+               style="font-size:13px;color:#1e40af;font-weight:800;margin-bottom:6px;">Section</div>
+          <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+            <tr th:each="row : ${section.rows()}">
+              <td th:text="${row.label()}" style="padding:4px 0;color:#64748b;width:55%;">Label</td>
+              <td th:text="${row.value()}" style="padding:4px 0;color:#0f172a;font-weight:600;">Value</td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr th:if="${!estimateRows.isEmpty()}"><td style="padding:16px 32px 8px;">
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:20px;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+              <tr th:each="row : ${estimateRows}">
+                <td th:text="${row.label()}" style="padding:6px 0;color:#475569;">Label</td>
+                <td th:text="${row.value()}" style="padding:6px 0;color:#0f172a;font-weight:800;">Value</td>
+              </tr>
+            </table>
+            <div style="font-size:12px;color:#64748b;margin-top:10px;line-height:1.6;">
+              <span th:if="${isAr}">تقدير أولي غير ملزم، دون احتساب الضرائب والعتاد والتراخيص. يؤكده مهندس بعد دراسة احتياجاتكم.</span>
+              <span th:unless="${isAr}">Estimation indicative et non contractuelle, hors taxes, matériel et licences. Elle sera confirmée par un ingénieur après étude de votre besoin.</span>
+            </div>
+          </div>
+        </td></tr>
+        <tr><td style="padding:24px 32px 32px;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:20px;">
+            <div style="font-size:14px;color:#0f172a;font-weight:600;margin-bottom:12px;">
+              <span th:if="${isAr}">لأي استفسار عاجل، يمكنكم التواصل معنا مباشرة:</span>
+              <span th:unless="${isAr}">Pour toute question urgente, vous pouvez nous joindre directement :</span>
+            </div>
+            <div style="font-size:14px;color:#475569;line-height:2;">
+              <strong>Tél :</strong> <a href="tel:+212648252540" dir="ltr" style="color:#1e40af;text-decoration:none;">+212 6 48 25 25 40</a><br/>
+              <strong>Email :</strong> <a href="mailto:akoutechdevis@gmail.com" dir="ltr" style="color:#1e40af;text-decoration:none;">akoutechdevis@gmail.com</a>
+            </div>
+          </div>
+        </td></tr>
+        <tr><td style="padding:0 32px 32px;color:#475569;font-size:15px;">
+          <p th:if="${isAr}" style="margin:0 0 6px;">مع أطيب التحيات،</p>
+          <p th:unless="${isAr}" style="margin:0 0 6px;">Cordialement,</p>
+          <p style="margin:0;font-weight:700;color:#0f172a;">
+            <span th:if="${isAr}">فريق AKO تكنولوجيا</span>
+            <span th:unless="${isAr}">L'équipe AKO Technologie</span>
+          </p>
+        </td></tr>
+        <tr><td style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;text-align:center;">
+          <span th:if="${isAr}">هذا البريد أُرسل تلقائياً — يرجى عدم الرد عليه.</span>
+          <span th:unless="${isAr}">Cet email vous a été envoyé automatiquement — merci de ne pas y répondre.</span>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

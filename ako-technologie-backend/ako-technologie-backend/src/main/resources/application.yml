@@ -1,0 +1,126 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+    
+  application:
+    name: ako-technologie-backend
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ako}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USER:AKO-TEC}
+    password: ${SMTP_PASS:AKO-TEC123}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            trust: ${SMTP_HOST:smtp.gmail.com}
+            enable: false
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+
+  thymeleaf:
+    check-template-location: true
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+
+server:
+  port: ${PORT:3000}
+  # Tomcat resolves the client address from X-Forwarded-For, but only when sent by a private-network proxy.
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-stacktrace: never
+
+ako:
+  mail:
+    from: ${MAIL_FROM:AKO Technologie <akoutechdevis@gmail.com>}
+    to: ${MAIL_TO:akoutechdevis@gmail.com}
+  cors:
+    allowed-origins: ${ALLOWED_ORIGIN:http://localhost:4200}
+  security:
+    ip-hash-salt: ${IP_HASH_SALT:yalayta-chababa-yaeodo-yawman-ma}
+  rate-limit:
+    devis-per-hour-per-ip: 3
+  # PLACEHOLDER RATES: replace with real commercial figures before production.
+  sizing:
+    currency: MAD
+    day-rate: 3500
+    effort:               # man-days
+      base: 2
+      per-branch: 1
+      vlan-segmentation: 2
+      per-vpn-tunnel: 0.5
+      wifi-per-branch: 1
+      firewall: { NONE: 0, BASIC: 0.5, NGFW: 1.5, NGFW_HA: 3 }
+      per-linux-server: 0.5
+      per-windows-server: 0.75
+      active-directory: 3
+      virtualization-cluster: 5
+      backup: { NONE: 0, STANDARD: 1, OFFSITE: 2, IMMUTABLE: 3 }
+      per-endpoint: 0.05
+      siem-onboarding: 5
+    telemetry:            # GB of logs per day
+      firewall-per-branch: { NONE: 0, BASIC: 1, NGFW: 4, NGFW_HA: 5 }
+      wifi-per-branch: 0.3
+      per-vpn-tunnel: 0.1
+      per-linux-server: 0.5
+      per-windows-server: 1
+      active-directory: 2
+      virtualization-cluster: 1.5
+      per-endpoint: 0.05
+    monthly:              # recurring fees
+      sla-base: { NONE: 0, BUSINESS_HOURS: 6000, EXTENDED: 12000, H24: 25000 }
+      per-endpoint: 30
+      per-server: 200
+      ingest-per-daily-gb: 250
+      storage-per-gb: 1
+      vuln-scan: { NONE: 0, QUARTERLY: 1000, MONTHLY: 2500, WEEKLY: 6000 }
+
+management:
+  health:
+    mail:
+      enabled: false   # an SMTP outage must not mark the container unhealthy
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    ma.ako.technologie: INFO

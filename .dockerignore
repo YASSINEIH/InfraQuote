@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.angular
+**/target
+**/.git
+**/.github
+**/.idea
+**/.vscode
+**/*.iml
+.env
+*.log

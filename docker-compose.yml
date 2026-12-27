@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:16-alpine
+    user: "70:70" # the postgres user in the alpine image
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ako}
+      POSTGRES_USER: ${DB_USER:-ako_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data] # internal only: no published port, no route to the internet
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  backend:
+    image: ${BACKEND_IMAGE:-ako-backend:local}
+    build: ./ako-technologie-backend/ako-technologie-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://db:5432/${DB_NAME:-ako}
+      DB_USER: ${DB_USER:-ako_app}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-${SMTP_USER:-no-reply@localhost}}
+      MAIL_TO: ${MAIL_TO:-${SMTP_USER:-admin@localhost}}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:8080}
+      IP_HASH_SALT: ${IP_HASH_SALT:?Set IP_HASH_SALT in .env}
+    networks: [data, app] # "app" also gives the outbound access SMTP needs
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-ako-frontend:local}
+    build: ./ako-technologie
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    networks: [app]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+volumes:
+  pgdata:
+
+networks:
+  data:
+    internal: true
+  app:

@@ -1,0 +1,121 @@
+<div class="config">
+  <section class="panel">
+    @if (reference() !== null) {
+      <div class="done" role="status">
+        <h1>{{ p.t('done.title') }}</h1>
+        @if (reference()) { <p class="ref" dir="ltr">{{ reference() }}</p> }
+        <p>{{ p.t('done.text') }}</p>
+        <button type="button" class="btn" (click)="restart()">{{ p.t('done.again') }}</button>
+      </div>
+    } @else {
+      <ol class="trunk steps">
+        @for (name of steps; track name; let i = $index) {
+          <li [class.on]="i === step()" [class.past]="i < step()">
+            <button type="button" (click)="goTo(i)" [attr.aria-current]="i === step() ? 'step' : null">
+              {{ p.t('layer.' + name) }}
+            </button>
+          </li>
+        }
+      </ol>
+
+      <form [formGroup]="store.form" (ngSubmit)="onSubmit()" novalidate>
+        <h1 #heading tabindex="-1">{{ p.t('layer.' + steps[step()]) }}</h1>
+
+        @for (key of activeSection(); track key) {
+          <div class="fields" [formGroupName]="key">
+            @for (f of sections[key]; track f.key) {
+              @let control = store.form.controls[key].controls[f.key];
+              @switch (f.kind) {
+                @case ('number') {
+                  <label class="field">
+                    <span>{{ p.t('f.' + f.key) }}</span>
+                    <input type="number" inputmode="numeric" [formControlName]="f.key" [min]="f.min!" [max]="f.max!"
+                           [attr.aria-invalid]="showError(control)" />
+                    @if (showError(control)) { <em>{{ rangeError(f) }}</em> }
+                  </label>
+                }
+                @case ('toggle') {
+                  <label class="toggle">
+                    <input type="checkbox" [formControlName]="f.key" />
+                    <span>{{ p.t('f.' + f.key) }}</span>
+                  </label>
+                }
+                @case ('choice') {
+                  <fieldset class="choice">
+                    <legend>{{ p.t('f.' + f.key) }}</legend>
+                    @for (o of f.options; track o) {
+                      <label>
+                        <input type="radio" [formControlName]="f.key" [value]="o" />
+                        <span>{{ optionLabel(o) }}</span>
+                      </label>
+                    }
+                  </fieldset>
+                }
+              }
+            }
+          </div>
+        }
+
+        @if (step() === review) {
+          @for (key of sectionKeys; track key; let i = $index) {
+            <div class="recap">
+              <header>
+                <h2>{{ p.t('layer.' + key) }}</h2>
+                <button type="button" class="link" (click)="goTo(i)">{{ p.t('edit') }}</button>
+              </header>
+              <dl>
+                @for (f of sections[key]; track f.key) {
+                  <div><dt>{{ p.t('f.' + f.key) }}</dt><dd>{{ display(key, f) }}</dd></div>
+                }
+              </dl>
+            </div>
+          }
+
+          <div class="fields" formGroupName="contact">
+            @for (name of textFields; track name) {
+              @let control = store.form.controls.contact.get(name);
+              <label class="field">
+                <span>{{ p.t('c.' + name) }}</span>
+                <input [type]="name === 'email' ? 'email' : 'text'" [formControlName]="name"
+                       [attr.aria-invalid]="showError(control)" />
+                @if (showError(control)) { <em>{{ p.t(name === 'email' ? 'err.email' : 'err.field') }}</em> }
+              </label>
+            }
+            <label class="field">
+              <span>{{ p.t('c.niveauUrgence') }}</span>
+              <select formControlName="niveauUrgence">
+                @for (u of urgencies; track u) { <option [value]="u">{{ p.t('u.' + u) }}</option> }
+              </select>
+            </label>
+            <label class="field wide">
+              <span>{{ p.t('c.description') }}</span>
+              <textarea rows="4" formControlName="description"
+                        [attr.aria-invalid]="showError(store.form.controls.contact.controls.description)"></textarea>
+              @if (showError(store.form.controls.contact.controls.description)) {
+                <em>{{ p.t('err.description') }}</em>
+              }
+            </label>
+          </div>
+          <input class="trap" type="text" [formControl]="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        }
+
+        @if (failure()) {
+          <p class="alert" role="alert">
+            {{ p.t(failure()) }}
+            @if (failureDetail()) { <small dir="ltr">{{ failureDetail() }}</small> }
+          </p>
+        }
+
+        <div class="actions">
+          @if (step() > 0) {
+            <button type="button" class="btn" (click)="goTo(step() - 1)">{{ p.t('back') }}</button>
+          }
+          <button type="submit" class="btn primary" [disabled]="submitting()">
+            {{ p.t(step() < review ? 'next' : submitting() ? 'sending' : 'send') }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+  <ako-summary-sidebar class="summary" />
+</div>

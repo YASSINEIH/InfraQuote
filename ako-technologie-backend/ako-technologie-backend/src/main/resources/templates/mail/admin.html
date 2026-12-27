@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"/></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Inter,-apple-system,Segoe UI,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 0;">
+    <tr><td align="center">
+      <table width="680" cellpadding="0" cellspacing="0"
+             style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.08);">
+        <tr>
+          <td style="background:linear-gradient(135deg,#1e3a8a,#1e40af);padding:26px 32px;color:#fff;">
+            <div style="font-size:12px;letter-spacing:2px;opacity:.75;">FICHE TECHNIQUE — NOUVELLE DEMANDE</div>
+            <div style="font-size:22px;font-weight:800;margin-top:6px;">
+              <span th:text="${d.quoteReference}">AKO-0000-000000</span>
+              <span th:text="${urgencyFr}" th:style="'display:inline-block;padding:4px 12px;background:' + ${urgencyColor} + ';color:#fff;border-radius:999px;font-size:12px;font-weight:700;vertical-align:middle;margin-inline-start:10px;'">Critique</span>
+            </div>
+          </td>
+        </tr>
+        <tr><td style="padding:24px 32px 8px;">
+          <table width="100%" cellpadding="0" cellspacing="0"
+                 style="font-size:14px;color:#0f172a;">
+            <tr><td style="padding:10px 0;color:#64748b;width:140px;">Nom complet</td>
+                <td th:text="${d.prenom + ' ' + d.nom}" style="font-weight:600;">—</td></tr>
+            <tr><td style="padding:10px 0;color:#64748b;">Email</td>
+                <td><a th:href="'mailto:' + ${d.email}" th:text="${d.email}" style="color:#1e40af;">—</a></td></tr>
+            <tr><td style="padding:10px 0;color:#64748b;">Entreprise</td>
+                <td th:text="${d.entreprise == null or d.entreprise.isEmpty() ? '—' : d.entreprise}">—</td></tr>
+            <tr><td style="padding:10px 0;color:#64748b;">Localisation</td>
+                <td th:text="${d.localisation}">—</td></tr>
+            <tr><td style="padding:10px 0;color:#64748b;">Langue du site</td>
+                <td th:text="${d.lang == 'ar' ? 'Arabe (RTL)' : 'Français'}">—</td></tr>
+            <tr><td style="padding:10px 0;color:#64748b;">Urgence</td>
+                <td th:text="${urgencyFr}" th:style="'color:' + ${urgencyColor} + ';font-weight:700;'">—</td></tr>
+          </table>
+        </td></tr>
+        <tr th:if="${sized}"><td style="padding:8px 32px;font-size:13px;color:#0f172a;">
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:20px 0 8px;">DRAPEAUX DE RISQUE</div>
+          <div th:if="${risks.isEmpty()}">Aucun risque détecté par les règles automatiques.</div>
+          <div th:each="r : ${risks}" style="padding:6px 0;border-bottom:1px solid #e2e8f0;">
+            <strong th:text="${r.severity()}"
+                    th:style="'color:' + (${r.severity().name() == 'HIGH'} ? '#dc2626' : (${r.severity().name() == 'MEDIUM'} ? '#c2410c' : '#2563eb')) + ';'">HIGH</strong>
+            <code th:text="${r.code()}">CODE</code> — <span th:text="${r.message()}">Message</span>
+          </div>
+
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:20px 0 8px;">BILL OF MATERIALS</div>
+          <table width="100%" cellpadding="6" cellspacing="0" style="font-size:13px;border-collapse:collapse;">
+            <tr style="background:#f1f5f9;text-align:left;">
+              <th>Domaine</th><th>Élément</th><th>Qté</th><th>J/H</th><th>GB/j</th>
+            </tr>
+            <tr th:each="l : ${bom}" style="border-bottom:1px solid #e2e8f0;">
+              <td th:text="${l.category()}">Réseau</td>
+              <td th:text="${l.item()}">Élément</td>
+              <td th:text="${l.quantity()}">1</td>
+              <td th:text="${l.manDays()}">0</td>
+              <td th:text="${l.dailyLogGb()}">0</td>
+            </tr>
+          </table>
+
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:20px 0 8px;">DIMENSIONNEMENT TÉLÉMÉTRIE</div>
+          <div>Volume : <strong th:text="${dailyGb} + ' GB/jour'">0 GB/jour</strong>
+               (≈ <span th:text="${monthlyGb}">0</span> GB/mois)</div>
+          <div>Stockage à <span th:text="${retentionDays}">90</span> jours de rétention :
+               <span th:text="${retainedGb} + ' GB'">0 GB</span> (hors compression et index)</div>
+          <div th:unless="${siem}">SIEM non demandé : volume potentiel, non facturé.</div>
+
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:20px 0 8px;">ESTIMATION</div>
+          <div>Charge : <strong th:text="${manDays} + ' jours-homme'">0</strong></div>
+          <div>Mise en place : <strong th:text="${setupCost} + ' ' + ${currency}">0</strong></div>
+          <div>Mensuel : <strong th:text="${monthlyCost} + ' ' + ${currency}">0</strong></div>
+        </td></tr>
+        <tr><td style="padding:8px 32px 8px;">
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:16px 0 8px;">
+            SERVICES DEMANDÉS
+          </div>
+          <ul style="margin:0;padding-inline-start:20px;font-size:14px;color:#0f172a;line-height:1.9;">
+            <li th:each="s : ${services}" th:text="${s}">Service</li>
+          </ul>
+        </td></tr>
+        <tr><td style="padding:8px 32px 24px;">
+          <div style="font-size:12px;letter-spacing:1.5px;color:#64748b;font-weight:700;margin:20px 0 8px;">
+            DESCRIPTION DU PROJET
+          </div>
+          <div th:text="${d.description}"
+               style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;font-size:14px;line-height:1.7;white-space:pre-wrap;color:#0f172a;"></div>
+        </td></tr>
+        <tr><td style="padding:0 32px 24px;">
+          <a th:href="'mailto:' + ${d.email} + '?subject=Re:%20Devis%20' + ${d.quoteReference}"
+             style="display:inline-block;background:#f97316;color:#fff;padding:12px 22px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;">
+            Répondre au client
+          </a>
+        </td></tr>
+        <tr><td style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+          Reçu le <span th:text="${receivedAt}">—</span> · site ako-technologie.ma
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,20 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Flyway crée les tables, Hibernate les valide
+    open-in-view: false
+  flyway:
+    enabled: true                 # ⚠️ EXPLICITEMENT activé
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    clean-disabled: false
+
+  mail:
+    host: localhost
+    port: 3025
+    username: test
+    password: test
+
+ako:
+  mail:
+    to: test@example.com

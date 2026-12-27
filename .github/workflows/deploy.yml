@@ -1,0 +1,116 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  publish:
+    name: Publish images to GHCR
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    outputs:
+      image_prefix: ${{ steps.vars.outputs.image_prefix }}
+      short_sha:    ${{ steps.vars.outputs.short_sha }}
+      has_ssh:      ${{ steps.vars.outputs.has_ssh }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Compute vars
+        id: vars
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          echo "image_prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          if [ -n "$SSH_HOST" ]; then echo "has_ssh=true" >> "$GITHUB_OUTPUT"; else echo "has_ssh=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push - frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ako-technologie
+          push: true
+          tags: |
+            ${{ steps.vars.outputs.image_prefix }}-frontend:latest
+            ${{ steps.vars.outputs.image_prefix }}-frontend:sha-${{ steps.vars.outputs.short_sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Build & push - backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ako-technologie-backend/ako-technologie-backend
+          push: true
+          tags: |
+            ${{ steps.vars.outputs.image_prefix }}-backend:latest
+            ${{ steps.vars.outputs.image_prefix }}-backend:sha-${{ steps.vars.outputs.short_sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  deploy:
+    name: SSH deploy
+    needs: publish
+    if: needs.publish.outputs.has_ssh == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 10
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          IMAGE_PREFIX: ${{ needs.publish.outputs.image_prefix }}
+          SHORT_SHA: ${{ needs.publish.outputs.short_sha }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: GHCR_TOKEN,GHCR_USER,IMAGE_PREFIX,SHORT_SHA
+          script: |
+            set -euo pipefail
+            # /opt/ako must hold this repo's docker-compose.yml and a .env file.
+            cd /opt/ako
+            export BACKEND_IMAGE="$IMAGE_PREFIX-backend:sha-$SHORT_SHA"
+            export FRONTEND_IMAGE="$IMAGE_PREFIX-frontend:sha-$SHORT_SHA"
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            trap 'docker logout ghcr.io' EXIT
+            docker compose pull
+            if ! docker compose up -d --no-build --wait --wait-timeout 180 --remove-orphans; then
+              docker compose ps
+              docker compose logs --tail=50
+              exit 1
+            fi
+            # Remember the deployed tags, so a later manual "docker compose up" uses them too.
+            sed -i '/^\(BACKEND\|FRONTEND\)_IMAGE=/d' .env
+            printf '\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" >> .env
+            docker image prune -f
+            echo "Deployed $SHORT_SHA"
