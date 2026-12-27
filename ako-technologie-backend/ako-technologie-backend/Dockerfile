@@ -11,7 +11,7 @@ COPY src ./src
 RUN mvn -B -q clean package -Dmaven.test.skip=true
 
 # ---------- Stage 2: runtime ----------
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 
 # Non-root user with a fixed numeric id
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
