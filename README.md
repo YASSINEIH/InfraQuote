@@ -1,4 +1,4 @@
-# AKO Technologie: infrastructure and SOC readiness estimator
+# InfraQuote: infrastructure and SOC readiness estimator
 
 Angular 22, Spring Boot 3.3 (Java 21), PostgreSQL 16, Nginx, Docker Compose.
 
